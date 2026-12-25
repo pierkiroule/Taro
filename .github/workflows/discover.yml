@@ -1,0 +1,32 @@
+name: Discover Wikimedia nature
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: taro-discovery
+  cancel-in-progress: false
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests Pillow
+      - run: python scripts/discover.py
+      - name: Save reservoir
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f data/reservoir.json ]; then
+            git add data/reservoir.json images/reservoir/
+            if ! git diff --cached --quiet; then
+              git commit -m "Discover nature photographs for editorial review"
+              git pull --rebase
+              git push
+            fi
+          fi
