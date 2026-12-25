@@ -12,7 +12,7 @@ folder.mkdir(parents=True,exist_ok=True)
 session=requests.Session()
 session.headers['User-Agent']='TaroNatureDeck/1.0 (https://github.com/pierkiroule/Taro)'
 def get(url,params=None):
-    for attempt in range(4):
+    for attempt in range(6):
         try:
             r=session.get(url,params=params,timeout=45)
             r.raise_for_status()
@@ -44,11 +44,11 @@ for group in groups:
     accepted=0
     for batch in range(4):
         try:
-            payload=get(api,dict(action='query',generator='search',gsrsearch=group+' filetype:bitmap',gsrnamespace=6,gsrlimit=25,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=900,format='json',**continuation)).json()
+            payload=get(api,dict(action='query',generator='search',gsrsearch=group+' filetype:bitmap' if batch==0 else group.split()[0]+' '+group.split()[-1]+' filetype:bitmap',gsrnamespace=6,gsrlimit=50,prop='imageinfo',iiprop='url|extmetadata|mime',iiurlwidth=900,format='json',**continuation)).json()
             pages=payload.get('query',{}).get('pages',{})
             print(group,'batch',batch,'files',len(pages),flush=True)
             for page in pages.values():
-                if len(pool)+len(deck)>=100 or accepted>=2: break
+                if len(pool)+len(deck)>=100 or accepted>=5: break
                 try:
                     info=page['imageinfo'][0]
                     m=info.get('extmetadata',{})
@@ -73,7 +73,9 @@ for group in groups:
                     time.sleep(0.7)
                 except (KeyError,ValueError,OSError,requests.RequestException) as e: print('candidate skipped',str(e),flush=True)
             continuation=payload.get('continue',{})
-            if not continuation or accepted>=2: break
+            if accepted>=5: break
+            if not continuation and batch>=1: break
+            if batch==0: continuation={}
             time.sleep(1)
         except (ValueError,requests.RequestException) as e:
             print('group failed',group,str(e),flush=True); break
