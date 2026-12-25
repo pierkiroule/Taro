@@ -1,0 +1,32 @@
+name: Import Wikimedia deck
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: wikimedia-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests Pillow
+      - name: Import photographs
+        run: python scripts/import-wikimedia.py
+      - name: Commit imported deck for review
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f data/cards.json ]; then
+            git add data/cards.json images/
+            if ! git diff --cached --quiet; then
+              git commit -m "Import Wikimedia photographs for review"
+              git push
+            fi
+          fi
